@@ -1,39 +1,69 @@
 # idmesh-console
 
-The web UI for an idmesh authority: user login, consent, account settings, MFA
-management, linked accounts, and administration (users, clients, peers, trust
-bundle, plugins, audit).
+The web UI for an idmesh authority: administration today, login and account
+pages next.
 
-**Status: Phase 1 skeleton.** A minimal veb app with `/` and `/healthz`.
+## Status
 
-## Stack
+Working v1:
 
-- V + veb (server-rendered HTML, small amounts of vanilla JS)
-- Talks to the authority Admin API with a scoped service token
-- No SPA build step; pages are rendered on the server
+- Dashboard with user/client/peer counts
+- Users: list and create
+- Clients: list and create (the secret is shown once by the authority)
+- Peers: list, add, and issue a peer token (shown once)
+- Server-rendered HTML, no SPA build step
+- Unit tests for the admin client and escaping; end-to-end verified against a
+  running authority
+
+Not yet: user login pages, MFA management, consent, audit view, account links
+(these arrive with the matching authority endpoints).
+
+## Layout
+
+```
+src/main.v              veb routes, forms, app bootstrap
+src/pages.v             HTML layout and pages
+src/authority_client.v  Admin API client (transport seam for tests)
+src/authority_client_test.v
+Dockerfile
+```
 
 ## Run
 
+The authority must be running. The console needs its admin URL and token:
+
 ```sh
+# authority (in idmesh-authority)
+v -o idmeshd cmd/idmeshd
+IDMESH_ADMIN_TOKEN=change-me ./idmeshd
+
+# console (in idmesh-console)
 v run src/main.v
-# http://127.0.0.1:8081
+# open http://127.0.0.1:8081
 ```
+
+Environment:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `IDMESH_AUTHORITY_ADMIN_URL` | `http://127.0.0.1:8080` | Authority base URL |
+| `IDMESH_ADMIN_TOKEN` | empty | Bootstrap admin token (`X-Admin-Token`) |
+| `IDMESH_LISTEN` | `127.0.0.1:8081` | Bind address |
 
 ## Docker
 
 ```sh
 docker build -t idmesh/console .
-docker run -p 8081:8081 idmesh/console
+docker run -p 8081:8081 \
+  -e IDMESH_AUTHORITY_ADMIN_URL=http://authority:8080 \
+  -e IDMESH_ADMIN_TOKEN=change-me idmesh/console
 ```
 
-## Planned pages
+## Tests
 
-| Area | Pages |
-| --- | --- |
-| Login | first factor, MFA challenge, magic link, OTP, passkey, consent |
-| Account | profile, credentials, MFA factors, sessions, linked accounts |
-| Admin | users, clients, peers, trust bundle, plugins, audit, settings |
-| Demo | seeded users and a visible demo banner |
+```sh
+v test src
+```
 
 ## Documentation
 
