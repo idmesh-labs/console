@@ -1,22 +1,29 @@
-# syntax=docker/dockerfile:1
+# Pinned V release. The project needs the json2 module (weekly.2026.50+).
+# Check https://github.com/vlang/v/releases for available releases.
 #
-# Pinned V release. Check https://github.com/vlang/v/tags for the current tag.
+# BASE_IMAGE can point at a locally available mirror, for example:
+#   docker build --build-arg BASE_IMAGE=docker.arvancloud.ir/library/ubuntu:24.04 .
 ARG V_VERSION=weekly.2026.50
+ARG BASE_IMAGE=debian:bookworm-slim
 
-FROM debian:bookworm-slim AS build
+FROM ${BASE_IMAGE} AS build
 ARG V_VERSION
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git make gcc libc6-dev ca-certificates \
+ && apt-get install -y --no-install-recommends curl unzip ca-certificates gcc libc6-dev \
  && rm -rf /var/lib/apt/lists/*
-RUN git clone --depth 1 --branch "${V_VERSION}" https://github.com/vlang/v /opt/v \
- && cd /opt/v && make
+# Prebuilt V release (the zip contains a top-level v/ directory).
+RUN curl -fsSL "https://github.com/vlang/v/releases/download/${V_VERSION}/v_linux.zip" -o /tmp/v.zip \
+ && unzip -q /tmp/v.zip -d /opt \
+ && rm /tmp/v.zip \
+ && /opt/v/v version
 WORKDIR /src
 COPY . .
-RUN VJOBS=1 /opt/v/v -prod -o /out/idmesh-console src/main.v
+# Build the whole src module, not just main.v: the handlers live in sibling files.
+RUN VJOBS=1 /opt/v/v -prod -o /out/idmesh-console src
 
-FROM debian:bookworm-slim
+FROM ${BASE_IMAGE}
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates tzdata \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata passwd \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10002 --home-dir /app --shell /usr/sbin/nologin idmesh \
  && mkdir -p /app && chown -R idmesh:idmesh /app
