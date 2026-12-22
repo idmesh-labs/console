@@ -3,13 +3,14 @@
 The administration UI for an idmesh authority: users, clients and peers,
 rendered on the server with V and veb.
 
-## Start here
-
-- [README](../README.md) - environment variables, run, Docker, tests
-- [`src/main.v`](../src/main.v) - routes and forms
-- [`src/authority_client.v`](../src/authority_client.v) - Admin API client
-  (transport seam for tests)
-- [`src/pages.v`](../src/pages.v) - HTML layout and pages
+- [API reference](api.md) - console routes, Admin API client and environment
+- [Repository README](https://github.com/idmesh-labs/console/blob/main/README.md)
+- [`src/main.v`](https://github.com/idmesh-labs/console/blob/main/src/main.v) -
+  routes and forms
+- [`src/authority_client.v`](https://github.com/idmesh-labs/console/blob/main/src/authority_client.v) -
+  Admin API client (transport seam for tests)
+- [`src/pages.v`](https://github.com/idmesh-labs/console/blob/main/src/pages.v) -
+  HTML layout and pages
 
 ## Pages
 
@@ -21,10 +22,6 @@ rendered on the server with V and veb.
 | `/peers` | List peers, add one, issue a peer token |
 | `/healthz` | Liveness |
 
-## Configuration
-
-`IDMESH_AUTHORITY_ADMIN_URL`, `IDMESH_ADMIN_TOKEN`, `IDMESH_LISTEN`.
-
 ## Tests
 
 `v test src` (admin client with a mock transport, HTML escaping). The console
@@ -32,5 +29,5 @@ was also verified end to end against a running authority and inside Docker.
 
 ## Family
 
-Authority: [authority](https://github.com/idmesh-labs/authority) ·
-Docs: [idmesh](https://github.com/idmesh-labs/idmesh).
+Authority: [authority](https://idmesh-labs.github.io/authority/) ·
+Docs: [idmesh](https://idmesh-labs.github.io/idmesh/).
