@@ -115,6 +115,11 @@ td.actions-cell{white-space:nowrap}
 th:nth-child(2),td:nth-child(2){white-space:nowrap}
 .btn-sm{padding:4px 8px;font-size:12px}
 .cell-strong{font-weight:600}
+.user-cell{display:flex;align-items:center;gap:10px}
+.avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid var(--line);flex:none;background:var(--accent-soft)}
+.avatar-fallback{display:grid;place-items:center;color:var(--accent);font-weight:650;font-size:12px;text-transform:uppercase}
+textarea{font:13px/1.45 var(--mono);padding:8px 10px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);width:100%;resize:vertical;outline:none}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .muted{color:var(--ink-muted)}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
 .field{display:flex;flex-direction:column;gap:5px}
@@ -224,8 +229,19 @@ pub fn page_users(rows []UserRow, flash string, flash_kind string) string {
 	mut table := '<table><thead><tr><th>User</th><th>FQID</th><th>Email</th><th>Status</th><th>MFA</th><th></th></tr></thead><tbody>'
 	for row in rows {
 		uid := html_escape(row.uid)
+		avatar := row_avatar(row)
+		initial := html_escape(row_name(row).substr(0, 1).to_upper())
+		avatar_html := if avatar != '' {
+			'<img class="avatar" src="${html_escape(avatar)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'avatar avatar-fallback\',textContent:\'${initial}\'}))">'
+		} else {
+			'<span class="avatar avatar-fallback" aria-hidden="true">${initial}</span>'
+		}
+		mut name := row_name(row)
+		if name == '' {
+			name = row.username
+		}
 		table += '<tr>
-<td class="cell-strong">${html_escape(row.display_name)}<div class="muted mono">${html_escape(row.username)}</div></td>
+<td class="cell-strong"><div class="user-cell">${avatar_html}<div>${html_escape(name)}<div class="muted mono">${html_escape(row.username)}</div></div></div></td>
 <td class="mono">${html_escape(row.fqid)}</td>
 <td>${html_escape(row.email)}</td>
 <td>${badge(row.status)}</td>
@@ -248,27 +264,39 @@ pub fn page_users(rows []UserRow, flash string, flash_kind string) string {
 <form method="post" action="/users">
 <div class="form-grid">
 <div class="field"><label for="u-username">Username</label><input id="u-username" name="username" placeholder="alice" required></div>
-<div class="field"><label for="u-name">Display name</label><input id="u-name" name="display_name" placeholder="Alice Smith"></div>
+<div class="field"><label for="u-name">Name (additional)</label><input id="u-name" name="name" placeholder="Alice Smith"></div>
 <div class="field"><label for="u-email">Email</label><input id="u-email" name="email" type="email" placeholder="alice@corp.local"></div>
 <div class="field"><label for="u-password">Initial password</label><input id="u-password" name="password" type="password" placeholder="At least 8 characters" required></div>
+<div class="field"><label for="u-avatar">Avatar URL (predefined)</label><input id="u-avatar" name="avatar" placeholder="https://..."></div>
 </div>
+<div class="field" style="margin-top:14px"><label for="u-additional">Additional data (JSON object)</label><textarea id="u-additional" name="additional_json" rows="3" placeholder="{\"department\":\"sales\",\"locale\":\"en\"}"></textarea></div>
 <div class="form-footer"><button class="btn btn-primary" type="submit">Create user</button></div>
 </form></div>'
 	return layout('Users', head + flash_html(flash_kind, flash) + '<div class="card"><div class="card-head"><h2>All users</h2><span class="badge badge-muted">${rows.len}</span></div><div class="table-wrap">' + table + '</div></div>' + create, '', root_url())
 }
 
-// page_edit_user renders the edit form for one user.
+// page_edit_user renders the edit form for one user, including additional data.
 pub fn page_edit_user(row UserRow, flash string, flash_kind string) string {
 	head := page_head('Directory / Users', 'Edit user', html_escape(row.fqid), '<a class="btn" href="/users">< All users</a>')
-	form := '<div class="card"><form method="post" action="/users/${html_escape(row.uid)}/edit">
+	avatar := row_avatar(row)
+	initial := html_escape(row_name(row).substr(0, 1).to_upper())
+	avatar_preview := if avatar != '' {
+		'<img class="avatar" src="${html_escape(avatar)}" alt="Current avatar" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'avatar avatar-fallback\',textContent:\'${initial}\'}))">'
+	} else {
+		'<span class="avatar avatar-fallback" aria-hidden="true">${initial}</span>'
+	}
+	form := '<div class="card"><div class="card-head"><h2>Profile</h2>${avatar_preview}</div>
+<form method="post" action="/users/${html_escape(row.uid)}/edit">
 <div class="form-grid">
-<div class="field"><label for="e-name">Display name</label><input id="e-name" name="display_name" value="${html_escape(row.display_name)}"></div>
+<div class="field"><label for="e-name">Name (additional)</label><input id="e-name" name="name" value="${html_escape(row_name(row))}"></div>
 <div class="field"><label for="e-email">Email</label><input id="e-email" name="email" type="email" value="${html_escape(row.email)}"></div>
+<div class="field"><label for="e-avatar">Avatar URL (predefined)</label><input id="e-avatar" name="avatar" value="${html_escape(avatar)}" placeholder="https://..."></div>
 <div class="field"><label for="e-status">Status</label><select id="e-status" name="status">
 <option value="active"${if row.status == 'active' { ' selected' } else { '' }}>active</option>
 <option value="disabled"${if row.status == 'disabled' { ' selected' } else { '' }}>disabled</option>
 </select></div>
 </div>
+<div class="field" style="margin-top:14px"><label for="e-additional">Additional data (JSON object)</label><textarea id="e-additional" name="additional_json" rows="5">${html_escape(additional_json(row))}</textarea><span class="sub">Any JSON object keys are stored on the user and shared in /userinfo, admin responses and access-token claims. The name and avatar fields above take precedence.</span></div>
 <div class="form-footer"><button class="btn btn-primary" type="submit">Save changes</button><a class="btn" href="/users">Cancel</a></div>
 </form></div>
 <div class="card"><div class="card-head"><h2>Password</h2></div>

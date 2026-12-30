@@ -11,9 +11,9 @@ are shown once).
 | --- | --- | --- | --- |
 | GET | `/` | - | Dashboard: user/client/peer counts |
 | GET | `/users` | - | User table + creation form + password actions |
-| POST | `/users` | form: `username`, `display_name`, `email`, `password` | Create user, 303 to `/users` |
-| GET | `/users/{uid}/edit` | - | Edit form for one user |
-| POST | `/users/{uid}/edit` | form: `display_name`, `email`, `status` | Update user, 303 to `/users` |
+| POST | `/users` | form: `username`, `name`, `avatar`, `email`, `password`, `additional_json` | Create user with `additional` object, 303 to `/users` |
+| GET | `/users/{uid}/edit` | - | Edit form for one user (name, avatar, status, `additional` JSON) |
+| POST | `/users/{uid}/edit` | form: `name`, `avatar`, `email`, `status`, `additional_json` | Update user, 303 to `/users` |
 | POST | `/users/{uid}/delete` | - | Delete user, 303 to `/users` |
 | POST | `/users/{uid}/password` | form: `mode=generate\|reset_link` | Generate a temporary password (shown once) or email a one-time reset link |
 | GET | `/clients` | - | Client table + creation form |

@@ -1,5 +1,7 @@
 module main
 
+import json2
+
 struct MockTransport {
 	responses map[string]Response
 }
@@ -87,20 +89,40 @@ fn test_html_escape() {
 
 fn test_page_rendering_and_escaping() {
 	users := page_users([UserRow{
-		uid:          'u1'
-		fqid:         'alice@idm:s1.corp'
-		username:     'alice'
-		display_name: '<script>'
-		email:        'a@b.c'
-		status:       'active'
-		mfa_enabled:  true
+		uid:         'u1'
+		fqid:        'alice@idm:s1.corp'
+		username:    'alice'
+		email:       'a@b.c'
+		status:      'active'
+		mfa_enabled: true
+		additional:  {
+			'name':   json2.Any('<script>')
+			'avatar': json2.Any('https://img.local/a.png')
+		}
 	}], '', '')
 	assert users.contains('&lt;script&gt;')
 	assert !users.contains('<script>')
+	assert users.contains('https://img.local/a.png')
 	assert users.contains('/users/u1/edit')
 	assert users.contains('Generate temporary password')
 	assert users.contains('Email one-time reset link')
 	assert users.contains('nav-link active')
+
+	edit := page_edit_user(UserRow{
+		uid:        'u1'
+		fqid:       'alice@idm:s1.corp'
+		username:   'alice'
+		email:      'a@b.c'
+		status:     'active'
+		additional: {
+			'name':       json2.Any('Alice')
+			'avatar':     json2.Any('')
+			'department': json2.Any('sales')
+		}
+	}, '', '')
+	assert edit.contains('Additional data (JSON object)')
+	assert edit.contains('Avatar URL (predefined)')
+	assert edit.contains('&quot;department&quot;')
 
 	clients := page_clients([ClientRow{
 		client_id: 'shop'

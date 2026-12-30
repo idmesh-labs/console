@@ -9,7 +9,8 @@ v2 core implemented and tested:
 
 - Dashboard with live user/client/peer counts and authority endpoint
 - Users: create, view/edit, delete, generate a temporary password (shown once),
-  or email a one-time password-reset link
+  or email a one-time password-reset link; editable `additional` JSON data with
+  predefined `name` and `avatar` keys and an avatar preview
 - Clients: create (secret shown once), view/edit, delete
 - Peers: add (with optional sealed outbound token), view/edit, delete,
   issue a peer token (shown once)

@@ -5,16 +5,41 @@ import json2
 import os
 import veb
 
-// UserRow is the admin API view of a user.
+// UserRow is the admin API view of a user. `name` and `avatar` live in
+// `additional` (a JSON object of user-defined attributes).
 pub struct UserRow {
 pub:
-	uid          string
-	fqid         string
-	username     string
-	display_name string
-	email        string
-	status       string
-	mfa_enabled  bool
+	uid         string
+	fqid        string
+	username    string
+	email       string
+	status      string
+	mfa_enabled bool
+	additional  map[string]json2.Any
+}
+
+fn row_name(row UserRow) string {
+	val := row.additional['name'] or { json2.Any('') }
+	return val.str()
+}
+
+fn row_avatar(row UserRow) string {
+	val := row.additional['avatar'] or { json2.Any('') }
+	return val.str()
+}
+
+// additional_json renders the additional object as editable JSON, keeping
+// predefined name/avatar keys visible.
+fn additional_json(row UserRow) string {
+	return json2.encode(row.additional, json2.EncoderOptions{})
+}
+
+fn parse_additional_json(raw string) !map[string]json2.Any {
+	trimmed := raw.trim_space()
+	if trimmed == '' {
+		return map[string]json2.Any{}
+	}
+	return json2.decode[map[string]json2.Any](trimmed, json2.DecoderOptions{})!
 }
 
 // ClientRow is the admin API view of a client.
@@ -41,16 +66,16 @@ pub:
 }
 
 struct CreateUserBody {
-	username     string
-	display_name string
-	email        string
-	password     string
+	username   string
+	email      string
+	password   string
+	additional map[string]json2.Any
 }
 
 struct UpdateUserBody {
-	display_name string
-	email        string
-	status       string
+	email      string
+	status     string
+	additional map[string]json2.Any
 }
 
 struct PasswordBody {
@@ -192,13 +217,28 @@ pub fn (mut app App) users_page(mut ctx Context) veb.Result {
 	return ctx.html(page_users(rows, message, kind))
 }
 
+fn form_additional(ctx Context) !(map[string]json2.Any, string) {
+	mut additional := parse_additional_json(ctx.form['additional_json'] or { '' })!
+	name := ctx.form['name'] or { '' }
+	avatar := ctx.form['avatar'] or { '' }
+	if name != '' {
+		additional['name'] = json2.Any(name)
+	}
+	additional['avatar'] = json2.Any(avatar)
+	return additional, name
+}
+
 @['/users'; post]
 pub fn (mut app App) users_create(mut ctx Context) veb.Result {
+	additional, _ := form_additional(ctx) or {
+		app.set_flash('error', html_escape(err.msg()))
+		return ctx.redirect('/users', veb.RedirectParams{ typ: .see_other })
+	}
 	body := json2.encode(CreateUserBody{
-		username:     ctx.form['username'] or { '' }
-		display_name: ctx.form['display_name'] or { '' }
-		email:        ctx.form['email'] or { '' }
-		password:     ctx.form['password'] or { '' }
+		username:   ctx.form['username'] or { '' }
+		email:      ctx.form['email'] or { '' }
+		password:   ctx.form['password'] or { '' }
+		additional: additional
 	}, json2.EncoderOptions{})
 	app.authority.post('/admin/v1/users', body) or {
 		app.set_flash('error', html_escape(err.msg()))
@@ -222,10 +262,14 @@ pub fn (mut app App) users_edit_page(mut ctx Context, uid string) veb.Result {
 
 @['/users/:uid/edit'; post]
 pub fn (mut app App) users_update(mut ctx Context, uid string) veb.Result {
+	additional, _ := form_additional(ctx) or {
+		app.set_flash('error', html_escape(err.msg()))
+		return ctx.redirect('/users/${uid}/edit', veb.RedirectParams{ typ: .see_other })
+	}
 	body := json2.encode(UpdateUserBody{
-		display_name: ctx.form['display_name'] or { '' }
-		email:        ctx.form['email'] or { '' }
-		status:       ctx.form['status'] or { 'active' }
+		email:      ctx.form['email'] or { '' }
+		status:     ctx.form['status'] or { 'active' }
+		additional: additional
 	}, json2.EncoderOptions{})
 	app.authority.patch('/admin/v1/users/${uid}', body) or {
 		app.set_flash('error', html_escape(err.msg()))
